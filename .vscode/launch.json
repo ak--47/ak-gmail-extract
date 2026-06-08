@@ -1,0 +1,45 @@
+{
+  "version": "0.2.0",
+  "inputs": [
+    {
+      "id": "query",
+      "type": "promptString",
+      "description": "Gmail search query (e.g. from:bob@acme.com after:2024/01/01 has:attachment)"
+    },
+    {
+      "id": "maxThreads",
+      "type": "promptString",
+      "description": "Max threads to extract (blank = all)",
+      "default": "5"
+    }
+  ],
+  "configurations": [
+    {
+      "name": "Auth (one-time OAuth)",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/src/cli.js",
+      "args": ["auth"],
+      "console": "integratedTerminal",
+      "skipFiles": ["<node_internals>/**"]
+    },
+    {
+      "name": "Extract (prompt for query)",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/src/cli.js",
+      "args": ["extract", "${input:query}", "--max", "${input:maxThreads}"],
+      "console": "integratedTerminal",
+      "skipFiles": ["<node_internals>/**"]
+    },
+    {
+      "name": "Extract (prompt, no attachments)",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/src/cli.js",
+      "args": ["extract", "${input:query}", "--max", "${input:maxThreads}", "--no-attachments"],
+      "console": "integratedTerminal",
+      "skipFiles": ["<node_internals>/**"]
+    }
+  ]
+}

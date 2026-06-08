@@ -1,0 +1,13 @@
+node_modules/
+
+# OAuth secrets — never commit
+credentials.json
+token.json
+
+# Extracted mail data
+output/
+
+# OS / editor cruft
+.DS_Store
+*.log
+client_secret.json
