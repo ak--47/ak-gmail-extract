@@ -9,7 +9,7 @@
   "scripts": {
     "auth": "node src/cli.js auth",
     "extract": "node src/cli.js extract",
-    "test": "node --test"
+    "test": "node --test && node scripts/check-memory-cap.mjs"
   },
   "engines": {
     "node": ">=18"
