@@ -3,6 +3,7 @@ node_modules/
 # OAuth secrets — never commit
 credentials.json
 token.json
+token.*.json
 
 # Extracted mail data
 output/
