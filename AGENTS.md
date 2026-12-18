@@ -1,4 +1,4 @@
-# CLAUDE.md
+# AGENTS.md
 
 Guidance for Claude Code working in this repo.
 
@@ -25,11 +25,11 @@ node src/cli.js auth                           # one-time OAuth handshake (opens
 node src/cli.js extract "<gmail query>" [opts] # extract threads matching a query
 ```
 
-Key `extract` options: `--name <run>`, `--max <n>`, `--concurrency <n>` (default 5),
+Key `extract` options: `-o/--out <dir>` (default `./output`), `--name <run>`, `--max <n>`, `--concurrency <n>` (default 5),
 `--no-attachments`, `--force` (re-extract existing), `-c/--credentials`, `-t/--token`.
 
 ```bash
-npm test    # node --test — unit tests for the pure logic (parse.js, writer.js)
+npm test    # node --test — unit tests for the pure logic (parse.js, writer.js), then the MEMORY.md cap check
 ```
 
 No build step. Tests cover pure functions only (parsing, mbox escaping, slugging,
@@ -72,14 +72,18 @@ even when threads are skipped.
 ## Auth / secrets
 
 - Scope is `gmail.readonly` — the tool never modifies mail.
-- OAuth Desktop client lives as `client_secret.json` (Google's default download name;
-  `credentials.json` also works — resolver auto-detects either, plus `client_secret*.json`).
+- OAuth Desktop client JSON: `-c/--credentials` defaults to `./credentials.json`. When that
+  file is missing, `resolveCredentialsPath` looks in the same folder for `credentials.json`,
+  then `client_secret.json`, then the first `client_secret*.json`. Google's download is named
+  `client_secret_<...>.json`.
 - Consent screen is published **"In production" unverified** (personal app, <100 users
   → skips verification, long-lived refresh token, avoids the 7-day testing-mode expiry).
 - `token.json` is the cached handshake output.
 
 **Never commit secrets or extracted mail.** Gitignored: `client_secret.json`,
-`credentials.json`, `token.json`, `output/`, `node_modules/`, `.DS_Store`.
+`credentials.json`, `token.json`, `output/`, `node_modules/`, `.DS_Store`, `*.log`.
+Google's `client_secret_<...>.json` is **not** gitignored: rename it to `credentials.json`
+or `client_secret.json` before you commit anything.
 When adding examples to docs, use fake addresses (`bob@acme.com`, `me@gmail.com`) —
 never paste real extracted participant data.
 
@@ -93,3 +97,19 @@ output/<run>/
     thread.json                 # per-message metadata index
     attachments/<msgId>/<file>
 ```
+
+## Memory
+
+**[MEMORY.md](MEMORY.md)** at the repo root is the running log of shipped work and
+decisions. Newest first. Read it before you change behavior that a past decision set, or
+when a task refers to earlier work. Update it every time you ship: what shipped, what was
+decided, what broke and how it was fixed. Open `memory-archive/` only when a task needs
+history older than the live file.
+
+**MEMORY.md is capped at 5,000 words, and an entry is an index, not a record**: date, what
+shipped or was decided, and a link to the file carrying the real detail. When the file
+passes 5,000 words, sweep it: promote anything durable out of the entries about to leave,
+then move whole entries verbatim, oldest first, into `memory-archive/YYYY-MM.md`. Archived
+entries are never edited or rewritten. Never put extracted mail or secrets in it.
+
+`scripts/check-memory-cap.mjs` enforces the cap; it runs in `npm test` (and so in CI).
