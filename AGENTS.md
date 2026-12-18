@@ -80,10 +80,8 @@ even when threads are skipped.
   → skips verification, long-lived refresh token, avoids the 7-day testing-mode expiry).
 - `token.json` is the cached handshake output.
 
-**Never commit secrets or extracted mail.** Gitignored: `client_secret.json`,
+**Never commit secrets or extracted mail.** Gitignored: `client_secret*.json`,
 `credentials.json`, `token.json`, `output/`, `node_modules/`, `.DS_Store`, `*.log`.
-Google's `client_secret_<...>.json` is **not** gitignored: rename it to `credentials.json`
-or `client_secret.json` before you commit anything.
 When adding examples to docs, use fake addresses (`bob@acme.com`, `me@gmail.com`) —
 never paste real extracted participant data.
 

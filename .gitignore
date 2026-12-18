@@ -10,4 +10,4 @@ output/
 # OS / editor cruft
 .DS_Store
 *.log
-client_secret.json
+client_secret*.json
