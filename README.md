@@ -37,7 +37,7 @@ queries on the web, paste them into the CLI verbatim.
    - Application type: **Desktop app**.
    - Download the JSON, save it as **`credentials.json`** in this project root.
 
-`credentials.json` and `token.json` are gitignored — never commit them.
+`credentials.json`, `token.json` and `token.*.json` are gitignored — never commit them.
 
 ---
 
@@ -54,11 +54,15 @@ Requires Node.js ≥ 18.
 ## 3. Authorize (one time)
 
 ```bash
-node src/cli.js auth
+node src/cli.js auth                # personal account (default)
+node src/cli.js auth --account work # work account
 ```
 
-Opens a browser for Google consent. On success, a `token.json` is cached and
-reused (auto-refreshed) for all later runs.
+Opens a browser for Google consent. On success, `token.<account>.json` is cached
+and reused (auto-refreshed) for all later runs. Each account has its own token
+file, so you can switch with `--account` on any command. The token records the
+account's email; a later re-consent that signs in as a different email fails
+instead of overwriting the token. Every run prints the Gmail account in use.
 
 ---
 
@@ -95,7 +99,8 @@ node src/cli.js extract \
 | `--no-attachments` | (off) | Record attachment metadata only; don't download bytes |
 | `--force` | (off) | Re-extract threads already on disk (default skips them) |
 | `-c, --credentials <path>` | auto | OAuth client JSON (`credentials.json` / `client_secret*.json`) |
-| `-t, --token <path>` | `./token.json` | Cached OAuth token JSON |
+| `-a, --account <name>` | `personal` | Which Gmail account to use (`personal`, `work`, ...) |
+| `-t, --token <path>` | `token.<account>.json` | Cached OAuth token JSON (overrides `--account`) |
 
 Each run writes into its own folder: `output/<name>/`. Without `--name`, the
 folder is a readable slug of the query plus a short hash. Re-running the same

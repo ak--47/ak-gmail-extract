@@ -73,7 +73,7 @@ async function loadClient(credentialsPath) {
  * ephemeral port, opens the consent page, captures the ?code, exchanges it
  * for tokens, and persists them to tokenPath. Returns the authed client.
  */
-async function runConsentFlow(client, tokenPath) {
+async function runConsentFlow(client, tokenPath, expectedEmail) {
   return new Promise((resolve, reject) => {
     const server = createServer(async (req, res) => {
       try {
@@ -94,7 +94,14 @@ async function runConsentFlow(client, tokenPath) {
         const code = url.searchParams.get('code');
         const { tokens } = await client.getToken(code);
         client.setCredentials(tokens);
-        await writeFile(tokenPath, JSON.stringify(tokens, null, 2));
+        const email = await fetchEmail(client);
+        if (expectedEmail && email !== expectedEmail) {
+          throw new Error(
+            `Signed in as ${email}, but ${basename(tokenPath)} belongs to ${expectedEmail}. ` +
+              `Token not saved. Re-run and pick ${expectedEmail}, or use a different --account.`
+          );
+        }
+        await writeFile(tokenPath, JSON.stringify({ ...tokens, email }, null, 2));
         res.writeHead(200, { 'Content-Type': 'text/html' });
         res.end(
           '<html><body style="font-family:sans-serif"><h2>✓ Authorized</h2>' +
@@ -137,8 +144,25 @@ async function runConsentFlow(client, tokenPath) {
   });
 }
 
+async function fetchEmail(client) {
+  const gmail = google.gmail({ version: 'v1', auth: client });
+  const { data } = await gmail.users.getProfile({ userId: 'me' });
+  return data.emailAddress;
+}
+
 /**
- * Returns an authenticated gmail client. Uses cached token.json when present
+ * Token file for a named account (e.g. "personal", "work"). Each account gets
+ * its own file so switching accounts never overwrites the other's token.
+ */
+export function tokenPathForAccount(account) {
+  if (!/^[a-z0-9_-]+$/i.test(account)) {
+    throw new Error(`Invalid account name "${account}" — use letters, digits, - or _.`);
+  }
+  return `token.${account}.json`;
+}
+
+/**
+ * Returns an authenticated gmail client. Uses the cached token file (token.<account>.json) when present
  * (auto-refreshing access tokens), otherwise runs the interactive consent flow.
  * Pass forceConsent=true (the `auth` subcommand) to re-run the handshake.
  */
@@ -158,19 +182,22 @@ export async function getGmailClient({ credentialsPath, tokenPath, forceConsent 
   });
 
   const haveToken = await fileExists(tokenPath);
+  // Email recorded at first consent; re-consent must sign in as the same account.
+  const saved = haveToken ? JSON.parse(await readFile(tokenPath, 'utf8')) : null;
+  const expectedEmail = saved?.email;
   if (forceConsent || !haveToken) {
-    await runConsentFlow(client, tokenPath);
+    await runConsentFlow(client, tokenPath, expectedEmail);
   } else {
-    const tokens = JSON.parse(await readFile(tokenPath, 'utf8'));
-    client.setCredentials(tokens);
+    client.setCredentials(saved);
     // Validate / refresh; if the refresh token is dead, fall back to consent.
     try {
       await client.getAccessToken();
     } catch (e) {
       console.warn(`Saved token unusable (${e.message}). Re-running consent...`);
-      await runConsentFlow(client, tokenPath);
+      await runConsentFlow(client, tokenPath, expectedEmail);
     }
   }
+  console.log(`Gmail account: ${expectedEmail ?? (await fetchEmail(client))}`);
 
   return google.gmail({ version: 'v1', auth: client });
 }

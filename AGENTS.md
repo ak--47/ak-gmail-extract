@@ -26,7 +26,8 @@ node src/cli.js extract "<gmail query>" [opts] # extract threads matching a quer
 ```
 
 Key `extract` options: `-o/--out <dir>` (default `./output`), `--name <run>`, `--max <n>`, `--concurrency <n>` (default 5),
-`--no-attachments`, `--force` (re-extract existing), `-c/--credentials`, `-t/--token`.
+`--no-attachments`, `--force` (re-extract existing), `-a/--account` (default `personal`;
+use `work` for the Mixpanel inbox), `-c/--credentials`, `-t/--token`.
 
 ```bash
 npm test    # node --test — unit tests for the pure logic (parse.js, writer.js), then the MEMORY.md cap check
@@ -44,7 +45,7 @@ Pipeline: **search → fetch each thread raw → parse → write**, fanned out w
 
 - [src/cli.js](src/cli.js) — commander entry; `auth` + `extract` subcommands.
 - [src/auth.js](src/auth.js) — OAuth: loopback consent flow on an ephemeral port,
-  caches `token.json`, auto-refreshes. `resolveCredentialsPath` auto-detects the
+  caches one token per account (`token.<account>.json`), auto-refreshes. `resolveCredentialsPath` auto-detects the
   client JSON (see below).
 - [src/gmail.js](src/gmail.js) — thin Gmail REST wrappers: `listThreadIds` (paginates),
   `getThreadMessages`.
@@ -78,10 +79,11 @@ even when threads are skipped.
   `client_secret_<...>.json`.
 - Consent screen is published **"In production" unverified** (personal app, <100 users
   → skips verification, long-lived refresh token, avoids the 7-day testing-mode expiry).
-- `token.json` is the cached handshake output.
+- Tokens are per account: `token.<account>.json` (`token.personal.json`, `token.work.json`).
+  Each stores the account `email`; re-consent as a different email is rejected.
 
 **Never commit secrets or extracted mail.** Gitignored: `client_secret*.json`,
-`credentials.json`, `token.json`, `output/`, `node_modules/`, `.DS_Store`, `*.log`.
+`credentials.json`, `token.json`, `token.*.json`, `output/`, `node_modules/`, `.DS_Store`, `*.log`.
 When adding examples to docs, use fake addresses (`bob@acme.com`, `me@gmail.com`) —
 never paste real extracted participant data.
 

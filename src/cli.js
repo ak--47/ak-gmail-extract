@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { resolve } from 'node:path';
 import { Command } from 'commander';
-import { getGmailClient } from './auth.js';
+import { getGmailClient, tokenPathForAccount } from './auth.js';
 import { extract } from './extract.js';
 import { slugifyQuery, sanitizeName } from './writer.js';
 
@@ -13,18 +13,21 @@ program
   .version('0.1.0');
 
 const credOpt = ['-c, --credentials <path>', 'OAuth Desktop client JSON', './credentials.json'];
-const tokenOpt = ['-t, --token <path>', 'cached OAuth token JSON', './token.json'];
+const accountOpt = ['-a, --account <name>', 'which Gmail account to use (e.g. personal, work)', 'personal'];
+const tokenOpt = ['-t, --token <path>', 'cached OAuth token JSON (default: token.<account>.json)'];
+const tokenPath = (o) => resolve(o.token ?? tokenPathForAccount(o.account));
 
 program
   .command('auth')
   .description('Run the one-time Google OAuth handshake (opens a browser).')
   .option(...credOpt)
+  .option(...accountOpt)
   .option(...tokenOpt)
   .action(async (o) => {
     try {
       await getGmailClient({
         credentialsPath: resolve(o.credentials),
-        tokenPath: resolve(o.token),
+        tokenPath: tokenPath(o),
         forceConsent: true,
       });
       console.log('\n✓ Authorized. Token cached. You can now run `extract`.');
@@ -45,12 +48,13 @@ program
   .option('--no-attachments', 'do not download attachment bytes (metadata only)')
   .option('--force', 're-extract threads already present on disk', false)
   .option(...credOpt)
+  .option(...accountOpt)
   .option(...tokenOpt)
   .action(async (query, o) => {
     try {
       const gmail = await getGmailClient({
         credentialsPath: resolve(o.credentials),
-        tokenPath: resolve(o.token),
+        tokenPath: tokenPath(o),
       });
       const runName = o.name ? sanitizeName(o.name) : slugifyQuery(query);
       const runDir = resolve(o.out, runName);
